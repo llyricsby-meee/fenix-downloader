@@ -1,27 +1,29 @@
-import os
-from flask import Flask, request, send_file
-import yt_dlp
+from flask import Flask, request, redirect
 
 app = Flask(__name__)
+
+# ये वो वेबसाइट्स हैं जो गाना डाउनलोड लिंक देती हैं
+DOWNLOAD_SITES = [
+    "https://loader.to/api/button/?url=",
+    "https://en.savefrom.net/dl.php?url=",
+    "https://ytmp3.cc/api/button/?url=",
+    "https://yt1s.com/api/button/?url="
+]
 
 @app.route('/download')
 def download():
     url = request.args.get('url')
-    if not url: return "No URL", 400
+    if not url:
+        return "URL missing!", 400
 
-    filename = "/tmp/song.mp3"
-    ydl_opts = {
-        'format': 'bestaudio/best',
-        'outtmpl': filename,
-        'quiet': True,
-        'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'extractor_args': {'youtube': {'player_client': ['android']}}
-    }
+    # बोट यहाँ पहली साइट ट्राई करेगा, फेल हुई तो अगली पर जाएगा
+    for site in DOWNLOAD_SITES:
+        try:
+            return redirect(site + url)
+        except:
+            continue
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
-
-    return send_file(filename)
+    return "सभी साइट्स बिजी हैं, बाद में ट्राई करो!", 503
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=int(os.environ.get("PORT", 8080)))
+    app.run(host='0.0.0.0', port=8080)
